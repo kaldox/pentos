@@ -52,8 +52,8 @@ def _donut_svg(sev_count: dict, size: int = 148) -> str:
         length = (val / total) * circumference
         arcs.append(
             f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{_SEV_COLOR_MAP[sev]}" '
-            f'stroke-width="16" stroke-dasharray="{length:.2f} {circumference - length:.2f}" '
-            f'stroke-dashoffset="{-offset:.2f}" transform="rotate(-90 {cx} {cy})"/>'
+            f'stroke-width="16" stroke-dasharray="{length} {circumference - length}" '
+            f'stroke-dashoffset="{-offset}" transform="rotate(-90 {cx} {cy})"/>'
         )
         offset += length
     return (

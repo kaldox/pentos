@@ -56,6 +56,19 @@ def test_logic_summary():
     assert data["severity"]["Critical"] == 1
 
 
+def test_logic_summary_counts_done_tasks():
+    _project_with_data()
+    from pentos import config, mcp_server as m
+    from pentos.models import Task, TaskStatus
+    from pentos.repository import Repository
+    r = Repository(config.db_path("Box"))
+    r.add_task(Task(title="offen"))
+    done = r.add_task(Task(title="fertig"))
+    r.set_task_status(done.id, TaskStatus.DONE)
+    r.close()
+    assert json.loads(m.logic_summary("Box"))["tasks"] == "1/2"
+
+
 def test_logic_findings_filtered():
     _project_with_data()
     from pentos import mcp_server as m

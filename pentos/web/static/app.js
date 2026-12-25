@@ -94,7 +94,7 @@ function switchView(view) {
   document.querySelectorAll(".nav-item").forEach((x) => x.classList.toggle("active", x.dataset.view === view));
   const btn = document.querySelector(`.nav-item[data-view="${view}"]`);
   state.view = view;
-  $("#view-title").textContent = btn ? btn.textContent.trim() : view;
+  $("#view-title").textContent = btn ? btn.lastChild.textContent.trim() : view;   // ohne das Symbol davor
   render();
 }
 
@@ -223,7 +223,7 @@ function drawFindings() {
     const opts = STATUSES.map((s) => `<option value="${esc(s)}"${s === f.status ? " selected" : ""}>${esc(s)}</option>`).join("");
     return `<tr>
       <td><span class="badge sev-${f.severity.toLowerCase()}">${esc(f.severity)}</span></td>
-      <td><a class="f-link" data-id="${f.id}">${esc(f.title)}</a>${f.description ? `<div style="color:var(--muted);font-size:12.5px;margin-top:3px">${esc(f.description).slice(0, 160)}</div>` : ""}</td>
+      <td><a class="f-link" data-id="${f.id}">${esc(f.title)}</a>${f.description ? `<div style="color:var(--muted);font-size:12.5px;margin-top:3px">${esc(f.description.length > 160 ? f.description.slice(0, 159) + "…" : f.description)}</div>` : ""}</td>
       <td>${esc(f.category)}</td>
       <td><select class="status-sel" data-id="${f.id}">${opts}</select></td>
       <td>${cvss}</td>
