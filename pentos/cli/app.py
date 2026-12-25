@@ -27,6 +27,7 @@ from rich.columns import Columns
 from rich.panel import Panel
 from rich.table import Table
 
+from .. import __version__
 from .. import attack_navigator as attack_navigator_mod
 from .. import bruteforce as bruteforce_mod
 from .. import config
@@ -50,6 +51,19 @@ from .ai_cmds import ai_app
 
 app = typer.Typer(help="PentOS – Knowledge-Driven Offensive Security Workspace",
                   no_args_is_help=True, add_completion=True)
+
+
+def _print_version(value: bool) -> None:
+    if value:
+        console.print(f"PentOS {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _main(version: bool = typer.Option(False, "--version", callback=_print_version, is_eager=True,
+                                       help="Version anzeigen")) -> None:
+    pass
+
 
 app.add_typer(project_app, name="project", rich_help_panel="Workspace")
 app.add_typer(host_app, name="host", rich_help_panel="Workspace")
