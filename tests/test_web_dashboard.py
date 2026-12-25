@@ -64,6 +64,21 @@ def test_summary_counts_and_severity():
     assert s["risk"]["level"] == "Kritisch"
 
 
+def test_summary_counts_done_tasks():
+    c = _client_with_data()
+    from pentos import config
+    from pentos.models import Task, TaskStatus
+    from pentos.repository import Repository
+    r = Repository(config.db_path("Box"))
+    before = c.get("/api/project/Box/summary").json()["counts"]
+    t = r.add_task(Task(title="fertig"))
+    r.set_task_status(t.id, TaskStatus.DONE)
+    r.close()
+    after = c.get("/api/project/Box/summary").json()["counts"]
+    assert after["tasks_done"] == before["tasks_done"] + 1
+    assert after["tasks_total"] == before["tasks_total"] + 1
+
+
 def test_findings_sorted_by_severity():
     c = _client_with_data()
     f = c.get("/api/project/Box/findings").json()["findings"]

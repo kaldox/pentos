@@ -59,6 +59,23 @@ def test_export_creates_zip_with_manifest_and_files():
         assert not any(n.endswith("backup.zip") for n in names)
 
 
+def test_export_skips_earlier_exports_and_its_own_temp_file():
+    """Die temporäre Datei liegt neben dem Ziel, also meist in exports/. Früher packte
+    das Archiv sie mit ein, las sich dabei selbst und wuchs bei größeren Projekten ohne
+    Ende. Mit so wenig Daten endete es trotzdem, der Eintrag im Archiv verrät den Fehler."""
+    config = _fresh_config()
+    _project_with_data(config)
+    from pentos import archive
+
+    exports = config.project_path("Kenobi") / "exports"
+    archive.export_project("Kenobi", exports / "eins.zip")
+    second = archive.export_project("Kenobi", exports / "zwei.zip")
+    with zipfile.ZipFile(second) as zf:
+        assert not [n for n in zf.namelist() if n.startswith("exports/")]
+        assert "scans/nmap.xml" in zf.namelist()
+    assert sorted(p.name for p in exports.iterdir()) == ["eins.zip", "zwei.zip"]
+
+
 def test_export_unknown_project_raises():
     config = _fresh_config()
     from pentos import archive

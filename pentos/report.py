@@ -7,18 +7,37 @@ Services und Attack-Path. Basis für spätere HTML-/PDF-Ausgabe.
 """
 from __future__ import annotations
 
-from . import graph, knowledge, report_data
+import os
+from pathlib import Path
+from urllib.parse import quote
+
+from . import config, graph, knowledge, report_data
 from . import policy as policy_mod
 from .models import SEVERITY_ORDER, Severity, TaskStatus, TimelineKind, _now
 from .repository import Repository
 from .runners import registry as tool_registry
+from .workspace import evidence_file
 
 _TIMELINE_LABEL = {
     TimelineKind.MILESTONE: "Meilenstein", TimelineKind.WINDOW: "Zeitfenster", TimelineKind.BLACKOUT: "Blackout",
 }
 
 
-def build_markdown(repo: Repository, project: str) -> str:
+def _image_link(root: Path, path: str, folder: Path) -> str:
+    """Verweis auf ein Beweisbild, gültig ab dem Ordner, in dem der Report liegt."""
+    file = evidence_file(root, path)
+    if not file.exists():
+        return path
+    try:
+        return quote(Path(os.path.relpath(file.resolve(), folder.resolve())).as_posix())
+    except ValueError:              # Windows: anderes Laufwerk, dorthin führt kein relativer Pfad
+        return file.resolve().as_uri()
+
+
+def build_markdown(repo: Repository, project: str, folder: Path | None = None) -> str:
+    """`folder`: wo der Report abgelegt wird (Standard: <projekt>/reports), für die Bildverweise."""
+    root = config.project_path(project)
+    folder = folder or root / "reports"
     d = report_data.collect(repo)
     hosts, services, findings = d["hosts"], d["services"], d["findings"]
     tasks, loot = d["tasks"], d["loot"]
@@ -121,12 +140,11 @@ def build_markdown(repo: Repository, project: str) -> str:
             md.append("**Belege:**")
             md.append("")
             for ev in evs:
-                from pathlib import Path as _P
-                cap = ev.description or _P(ev.path).name
+                cap = ev.description or Path(ev.path).name
                 is_img = (ev.kind or "").lower() == "screenshot" or \
-                    _P(ev.path).suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
+                    Path(ev.path).suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
                 if is_img:
-                    md.append(f"![{cap}]({ev.path})")
+                    md.append(f"![{cap}]({_image_link(root, ev.path, folder)})")
                     md.append(f"*{cap}*")
                 else:
                     md.append(f"- `[{ev.kind}]` {cap} — `{ev.path}`")

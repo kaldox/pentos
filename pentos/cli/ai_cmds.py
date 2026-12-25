@@ -146,7 +146,8 @@ def ai_explain_finding(finding_id: int,
         console.print("[red]Finding nicht gefunden.[/red]"); raise typer.Exit(1)
     _ensure_language()
     client = _ai_client(lang)
-    if not _confirm_ai_send(client, f"Finding #{finding_id} ('{f.title}')", yes):
+    # Ohne Backend geht nichts hinaus: gleich die Offline-Antwort zeigen, statt zu fragen
+    if client.available() and not _confirm_ai_send(client, f"Finding #{finding_id} ('{f.title}')", yes):
         console.print("Abgebrochen."); raise typer.Exit()
     console.print(Panel(client.explain_finding(f), title=f"KI-Mentor · Finding #{finding_id}"))
 
@@ -162,7 +163,7 @@ def ai_enum(service_id: int,
         console.print("[red]Service nicht gefunden.[/red]"); raise typer.Exit(1)
     _ensure_language()
     client = _ai_client(lang)
-    if not _confirm_ai_send(client, f"Service {svc.port}/{svc.protocol}", yes):
+    if client.available() and not _confirm_ai_send(client, f"Service {svc.port}/{svc.protocol}", yes):
         console.print("Abgebrochen."); raise typer.Exit()
     console.print(Panel(client.enumeration_ideas(svc),
                         title=f"KI-Mentor · Enumeration {svc.port}/{svc.protocol}"))

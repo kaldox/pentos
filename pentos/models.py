@@ -98,6 +98,8 @@ class Service(BaseModel):
     extra: Optional[str] = None         # zusätzliche Infos / NSE-Output
     tunnel: Optional[str] = None        # z.B. ssl
     created_at: str = Field(default_factory=_now)
+    confirmed: bool = False             # Name erkannt (nmap -sV) oder von Hand gesetzt, nicht nur
+                                        # aus der Portnummer geraten – nicht persistiert
 
 
 class Finding(BaseModel):

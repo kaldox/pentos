@@ -55,8 +55,19 @@ class Repository:
         rows = self.conn.execute("SELECT * FROM journal ORDER BY id").fetchall()
         return [JournalEntry(**dict(r)) for r in rows]
 
+    def _update(self, table: str, old, new: dict):
+        """Schreibt die Angaben aus `new`, die sich von `old` unterscheiden."""
+        new = {k: v for k, v in new.items() if v != getattr(old, k)}
+        if not new:
+            return old
+        columns = ", ".join(f"{k} = ?" for k in new)
+        self.conn.execute(f"UPDATE {table} SET {columns} WHERE id = ?", (*new.values(), old.id))
+        self.conn.commit()
+        return old.model_copy(update=new)
+
     # ── Hosts ──────────────────────────────────────────────────────────────
     def add_host(self, host: Host) -> Host:
+        """Legt einen Host an. Ist er schon bekannt, füllt das nur leere Angaben auf."""
         try:
             cur = self.conn.execute(
                 "INSERT INTO hosts (address, hostname, os_guess, status, notes, created_at) "
@@ -70,7 +81,9 @@ class Repository:
             self.conn.rollback()  # sonst bleibt die Transaktion offen -> "database is locked"
             existing = self.get_host_by_address(host.address)
             if existing:
-                return existing
+                return self._update("hosts", existing, {
+                    k: getattr(host, k) for k in ("hostname", "os_guess")
+                    if getattr(host, k) and not getattr(existing, k)})
             raise
         return host
 
@@ -88,6 +101,9 @@ class Repository:
 
     # ── Services ───────────────────────────────────────────────────────────
     def add_service(self, svc: Service) -> Service:
+        """Legt einen Dienst an. Ist er schon bekannt, übernimmt das die neuen Angaben:
+        Üblich ist erst ein schneller Scan über alle Ports, dann einer mit -sC -sV.
+        Was der spätere Scan nicht weiss, bleibt stehen."""
         try:
             cur = self.conn.execute(
                 "INSERT INTO services (host_id, port, protocol, name, product, version, extra, tunnel, created_at) "
@@ -105,9 +121,24 @@ class Repository:
                 (svc.host_id, svc.port, svc.protocol),
             ).fetchone()
             if row:
-                return Service(**dict(row))
+                return self._merge_service(Service(**dict(row)), svc)
             raise
         return svc
+
+    def _merge_service(self, old: Service, svc: Service) -> Service:
+        new = {k: getattr(svc, k) for k in ("product", "version", "extra", "tunnel") if getattr(svc, k)}
+        if svc.name and (svc.confirmed or not old.name):
+            new["name"] = svc.name
+        if new.get("product", old.product) != old.product:
+            new["version"] = svc.version        # andere Software: die alte Version gilt nicht mehr
+        merged = self._update("services", old, new)
+
+        def label(s: Service) -> str:
+            return " ".join(filter(None, (s.name, s.product, s.version))) or "-"
+        if label(merged) != label(old):
+            self.log("Service aktualisiert",
+                     f"{old.port}/{old.protocol} {label(old)} -> {label(merged)} (host={old.host_id})")
+        return merged
 
     def get_service(self, service_id: int) -> Optional[Service]:
         row = self.conn.execute("SELECT * FROM services WHERE id = ?", (service_id,)).fetchone()

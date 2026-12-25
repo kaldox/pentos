@@ -16,7 +16,7 @@ import json
 from typing import Optional
 
 from . import config
-from .models import SEVERITY_ORDER, Severity
+from .models import SEVERITY_ORDER, Severity, TaskStatus
 from .repository import Repository
 from .workspace import list_projects
 
@@ -70,7 +70,7 @@ def logic_summary(project: Optional[str] = None) -> str:
         sev = {s.value: 0 for s in Severity}
         for f in findings:
             sev[f.severity.value] += 1
-        done = sum(1 for t in tasks if t.status.value == "done")
+        done = sum(1 for t in tasks if t.status == TaskStatus.DONE)
         out = {
             "project": name,
             "hosts": len(hosts), "services": len(services),

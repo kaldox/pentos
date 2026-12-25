@@ -8,10 +8,9 @@ oder Teilen eines Projekts. Import entpackt eine solche Datei wieder als
 vollständigen Workspace.
 
 Hinweis zur Portabilität: Nur Dateien, die tatsächlich im Projektordner
-liegen, landen im Export. Evidence-Einträge, deren Pfad auf eine Datei
-ausserhalb des Projekts zeigt (z.B. `pentos evidence add /anderer/pfad.png`),
-werden nicht mitverpackt – für volle Portabilität Evidence-Dateien im
-Workspace ablegen (z.B. unter `evidence/`).
+liegen, landen im Export. `pentos evidence add` legt darum eine Kopie im
+Projekt ab. Einträge aus älteren Versionen können noch auf eine Datei
+ausserhalb zeigen, diese Datei fehlt dann im Export.
 """
 from __future__ import annotations
 
@@ -38,8 +37,8 @@ def export_project(name: str, output: Path) -> Path:
     """Packt den Workspace von Projekt `name` als ZIP nach `output`.
 
     Schreibt zunächst in eine temporäre Datei und verschiebt erst danach ans
-    Ziel – verhindert, dass ein Zielpfad innerhalb des Projektordners (z.B.
-    `exports/`) sich während des Packens selbst mit einliest.
+    Ziel. Frühere Exporte (`exports/`) kommen nicht mit hinein, sonst würde
+    jeder Export die vorherigen enthalten.
     """
     root = config.project_path(name)
     if not root.exists():
@@ -54,18 +53,21 @@ def export_project(name: str, output: Path) -> Path:
         "exported_at": datetime.now().replace(microsecond=0).isoformat(sep=" "),
     }
 
+    # Dateiliste VOR der temporären Datei bilden: Die liegt meist selbst im
+    # Projektordner. Stünde sie in der Liste, läse das Archiv sich selbst ein
+    # und wüchse ohne Ende.
+    exports = root / "exports"
+    files = [p for p in sorted(root.rglob("*"))
+             if p.is_file() and exports not in p.parents and p.resolve() != output.resolve()]
+
     fd, tmp_name = tempfile.mkstemp(suffix=".zip", dir=str(output.parent))
     os.close(fd)
     tmp_path = Path(tmp_name)
     try:
         with zipfile.ZipFile(tmp_path, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.writestr(MANIFEST_NAME, json.dumps(manifest, indent=2, ensure_ascii=False))
-            for path in sorted(root.rglob("*")):
-                if path.is_dir():
-                    continue
-                if path.resolve() == output.resolve():
-                    continue  # Ziel läge selbst im Projektordner -> nicht mit einpacken
-                zf.write(path, arcname=str(path.relative_to(root)).replace("\\", "/"))
+            for path in files:
+                zf.write(path, arcname=path.relative_to(root).as_posix())
         shutil.move(str(tmp_path), str(output))
     finally:
         tmp_path.unlink(missing_ok=True)

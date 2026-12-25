@@ -12,11 +12,42 @@ entstanden vor dem öffentlichen Repository und sind im ersten öffentlichen Sta
 (v2.17.0) enthalten; 2.25.0 erschien zusammen mit 2.25.1, 2.28.1 zusammen mit 2.29.0.
 
 ## [Unreleased]
+
+## [2.44.1] - 2026-12-25
 ### Behoben
+- **Der Projekt-Export konnte die Platte füllen.** Liegt das Ziel im Projektordner
+  (Standard: `exports/`), packte das Archiv seine eigene, noch wachsende Datei mit ein.
+  Mit ein paar Bildern oder einem früheren Export im Projekt nahm das kein Ende. Frühere
+  Exporte bleiben jetzt ebenfalls draußen.
+- **Ein zweiter nmap-Import ergänzt bekannte Dienste.** Bisher blieb der erste Stand
+  stehen: Wer erst alle Ports schnell und dann mit `-sC -sV` scannte, verlor Versionen,
+  Hostnamen und die Findings aus den Skripten. Was der spätere Scan nicht weiß, bleibt.
+- **Fehlendes SMB-Signing wird erkannt.** nmap legt das Ergebnis von `smb2-security-mode`
+  unter `<hostscript>` ab, der Import las nur die Skripte bei den Ports.
+- **Eckige Klammern aus Bannern, Titeln und Tool-Ausgaben** bleiben sichtbar. Bisher
+  verschwanden Teile wie `[critical] [http]`, und ein `[/search]` im Titel ließ
+  `finding list` bei jedem Aufruf abbrechen.
+- **`evidence add` kopiert die Datei nach `evidence/`**, statt nur den eingegebenen Pfad
+  zu speichern. Sonst fehlte das Bild im Report aus einem anderen Ordner und im Export.
+  Eine Datei, die es nicht gibt, wird abgelehnt.
+- `ai explain-finding` und `ai enum` geben ohne KI-Backend wieder die Offline-Antwort.
+- Dashboard und MCP-Server zählen erledigte Aufgaben (bisher immer 0). Auf dem Handy ragt
+  nichts mehr über den Rand.
 - CI: Die Tests brachen seit PR #6 auf Python 3.10/3.11 nach etwa der Hälfte ab
   (INTERNALERROR in `test_permissions`: gepatchtes `os.name` gegen die pathlib-Flavour);
   außerdem installierte die CI ein nicht mehr vorhandenes `tui`-Extra. Betroffen war nur
   die Testsuite, nicht PentOS selbst.
+
+### Hinzugefügt
+- `pentos --version`.
+
+### Geändert
+- README neu gegliedert, mit Bildern und der Installation über `pipx`. Die CI testet auch
+  Python 3.13 und 3.14 sowie Windows.
+
+### Entfernt
+- `requirements.txt`: war unvollständig (`defusedxml` fehlte). Die Abhängigkeiten stehen in
+  `pyproject.toml`.
 
 ## [2.44.0] - 2026-08-21
 ### Geändert
@@ -701,7 +732,8 @@ zehn Funde mit Regressionstest abgesichert, 173/173 Tests grün.
 - nmap-XML-Import, lokaler KI-Mentor (Ollama) mit Offline-Fallback, RAG über die
   eigenen Projektdaten.
 
-[Unreleased]: https://github.com/kaldox/pentos/compare/v2.44.0...HEAD
+[Unreleased]: https://github.com/kaldox/pentos/compare/v2.44.1...HEAD
+[2.44.1]: https://github.com/kaldox/pentos/compare/v2.44.0...v2.44.1
 [2.44.0]: https://github.com/kaldox/pentos/compare/v2.43.0...v2.44.0
 [2.43.0]: https://github.com/kaldox/pentos/compare/v2.42.0...v2.43.0
 [2.42.0]: https://github.com/kaldox/pentos/compare/v2.41.0...v2.42.0

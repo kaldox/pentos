@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pentos"
-version = "2.44.0"
+dynamic = ["version"]
 description = "PentOS – Knowledge-Driven Offensive Security Workspace"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,6 +24,9 @@ mcp = ["mcp>=1.0,<2.0"]
 
 [project.scripts]
 pentos = "pentos.cli.app:app"
+
+[tool.setuptools.dynamic]
+version = { attr = "pentos.__version__" }
 
 [tool.setuptools]
 packages = ["pentos", "pentos.cli", "pentos.importers", "pentos.runners", "pentos.web"]

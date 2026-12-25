@@ -55,3 +55,28 @@ def test_parse_nmap_xml_rejects_entity_expansion(tmp_path):
     p.write_text(_BILLION_LAUGHS, encoding="utf-8")
     with pytest.raises(defusedxml.common.EntitiesForbidden):
         parse_nmap_xml(p)
+
+
+# Aufbau wie in docs/nmap.dtd: Host-Skripte stehen unter <hostscript>, nicht beim Port.
+def _smb_scan(tmp_path, output, ports=(445, 139)):
+    p = tmp_path / "smb.xml"
+    port_xml = "".join(f'<port protocol="tcp" portid="{n}"><state state="open"/></port>' for n in ports)
+    p.write_text(f"""<?xml version="1.0"?><nmaprun><host><status state="up"/>
+<address addr="10.0.0.7" addrtype="ipv4"/><ports>{port_xml}</ports>
+<hostscript><script id="clock-skew" output="mean: 2s"/>
+<script id="smb2-security-mode" output="&#xa;  3:1:1: &#xa;    {output}"/></hostscript></host></nmaprun>""",
+                 encoding="utf-8")
+    return {s.port: s for s in parse_nmap_xml(p)[0][1]}
+
+
+def test_smb_host_script_reaches_the_signing_rule(tmp_path):
+    from pentos.findings_rules import detect_for_service
+    services = _smb_scan(tmp_path, "Message signing enabled but not required")
+    assert [f.title for f in detect_for_service(services[445])] == ["SMB Signing Disabled"]
+    assert services[139].extra is None and "clock-skew" not in services[445].extra
+    assert _smb_scan(tmp_path, "Message signing enabled but not required", ports=(139,))[139].extra
+    assert not detect_for_service(_smb_scan(tmp_path, "Message signing enabled and required")[445])
+
+
+def test_host_scripts_without_smb_port_are_ignored(tmp_path):
+    assert _smb_scan(tmp_path, "Message signing enabled but not required", ports=(80,))[80].extra is None

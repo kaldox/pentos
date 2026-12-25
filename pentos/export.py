@@ -15,10 +15,12 @@ import html as _html
 import mimetypes
 from pathlib import Path
 
+from . import config
 from . import policy as policy_mod
 from . import report_data
 from .models import Severity, TimelineKind, _now
 from .repository import Repository
+from .workspace import evidence_file
 
 _IMG_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
 _SEV_COLOR_MAP = {
@@ -50,8 +52,8 @@ def _donut_svg(sev_count: dict, size: int = 148) -> str:
         length = (val / total) * circumference
         arcs.append(
             f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{_SEV_COLOR_MAP[sev]}" '
-            f'stroke-width="16" stroke-dasharray="{length:.2f} {circumference - length:.2f}" '
-            f'stroke-dashoffset="{-offset:.2f}" transform="rotate(-90 {cx} {cy})"/>'
+            f'stroke-width="16" stroke-dasharray="{length} {circumference - length}" '
+            f'stroke-dashoffset="{-offset}" transform="rotate(-90 {cx} {cy})"/>'
         )
         offset += length
     return (
@@ -100,9 +102,8 @@ def _is_image(ev) -> bool:
     return Path(ev.path or "").suffix.lower() in _IMG_EXT
 
 
-def _img_data_uri(path: str) -> str | None:
+def _img_data_uri(p: Path) -> str | None:
     """Liest ein Bild und gibt es als base64 data:-URI zurück (self-contained HTML)."""
-    p = Path(path)
     if not p.exists() or not p.is_file():
         return None
     if p.stat().st_size > 4 * 1024 * 1024:   # >4 MB nicht inlinen
@@ -137,6 +138,7 @@ def _branding(cfg: dict | None) -> dict:
 def build_html(repo: Repository, project: str, cfg: dict | None = None) -> str:
     b = _branding(cfg)
     d = report_data.collect(repo)
+    root = config.project_path(project)
     e = _html.escape
 
     sev_chips = " ".join(
@@ -177,7 +179,7 @@ def build_html(repo: Repository, project: str, cfg: dict | None = None) -> str:
             for ev in evs:
                 cap = e(ev.description or Path(ev.path).name)
                 if _is_image(ev):
-                    uri = _img_data_uri(ev.path)
+                    uri = _img_data_uri(evidence_file(root, ev.path))
                     if uri:
                         parts.append(f'<figure><img src="{uri}" alt="{cap}"/>'
                                      f'<figcaption>{cap}</figcaption></figure>')
@@ -363,6 +365,7 @@ def build_pdf(repo: Repository, project: str, out_path, cfg: dict | None = None)
 
     b = _branding(cfg)
     d = report_data.collect(repo)
+    root = config.project_path(project)
     brand = colors.HexColor(b["color"])
     e = _html.escape
 
@@ -465,16 +468,17 @@ def build_pdf(repo: Repository, project: str, out_path, cfg: dict | None = None)
             story.append(Paragraph("<b>Belege:</b>", styles["Meta"]))
             for ev in evs:
                 cap = e(ev.description or Path(ev.path).name)
-                if _is_image(ev) and Path(ev.path).exists():
+                file = evidence_file(root, ev.path)
+                if _is_image(ev) and file.exists():
                     try:
-                        iw, ih = ImageReader(ev.path).getSize()
+                        iw, ih = ImageReader(str(file)).getSize()
                         max_w = 15 * cm
                         w = min(max_w, iw)
                         h_ = w * ih / iw if iw else 0
                         if h_ > 18 * cm:                 # sehr hohe Bilder deckeln
                             h_ = 18 * cm
                             w = h_ * iw / ih
-                        story.append(Image(ev.path, width=w, height=h_))
+                        story.append(Image(str(file), width=w, height=h_))
                         story.append(Paragraph(cap, styles["Meta"]))
                     except Exception:
                         story.append(Paragraph(f"[Bild nicht einbettbar] {cap} — {e(ev.path)}",

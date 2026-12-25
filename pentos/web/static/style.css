@@ -98,8 +98,8 @@ body{
 .stat .stat-sub{color:var(--faint); font-size:12px; margin-top:2px}
 
 /* ── Lagebild-Grid ──────────────────────────────────────────────────── */
-.grid-2{display:grid; grid-template-columns:340px 1fr; gap:18px; align-items:start}
-@media(max-width:920px){.grid-2{grid-template-columns:1fr}}
+.grid-2{display:grid; grid-template-columns:340px minmax(0,1fr); gap:18px; align-items:start}
+@media(max-width:920px){.grid-2{grid-template-columns:minmax(0,1fr)}}
 .panel-h{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px}
 .panel-h h2{font-size:13px; text-transform:uppercase; letter-spacing:.14em; color:var(--muted); margin:0; font-weight:600}
 
@@ -117,6 +117,7 @@ body{
 .feed-item{display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line)}
 .feed-item:last-child{border-bottom:0}
 .feed-tick{color:var(--brand); font-family:var(--mono); font-size:11px; white-space:nowrap; padding-top:2px}
+.feed-body{min-width:0; overflow-wrap:anywhere}
 .feed-body .fa{font-weight:600}
 .feed-body .fd{color:var(--muted); font-size:12.5px}
 
@@ -187,7 +188,7 @@ body{
 }
 .note-form input:focus,.note-form textarea:focus{outline:none; border-color:var(--brand)}
 .note-form .nf-row{display:flex; gap:10px}
-.note-form .nf-row input{flex:1}
+.note-form .nf-row input{flex:1; min-width:0}
 .btn{
   background:var(--brand); color:#04211d; border:0; border-radius:8px; cursor:pointer;
   padding:10px 18px; font-family:inherit; font-size:13.5px; font-weight:600; white-space:nowrap;
@@ -201,6 +202,9 @@ body{
   .brand,.rail-foot{display:none}
   .nav{flex-direction:row; width:100%; justify-content:space-around}
   .nav-item{flex-direction:column; gap:4px; font-size:10px; padding:6px}
+  .topbar{padding:12px 16px; gap:12px}
+  .topbar-meta,.palette-trigger .kbd{display:none}
+  .palette-trigger{white-space:nowrap}
   .content{padding:16px; padding-bottom:80px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

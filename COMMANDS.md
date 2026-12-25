@@ -36,7 +36,7 @@ pentos wordlists setup --no-passwords  # nur Usernames, keinen Download
 
 ```bash
 # Import
-pentos scan import-nmap scan.xml                 # nmap-XML (-oX) importieren
+pentos scan import-nmap scan.xml                 # nmap-XML (-oX); ein späterer Scan ergänzt den früheren
 pentos scan import-scanner report.nessus         # Nessus/OpenVAS/Burp (auto-erkannt)
 pentos scan import-scanner gvm.xml --format openvas   # Format erzwingen
 pentos scan import-bloodhound sharphound.zip     # SharpHound-Export (BloodHound CE, on-prem AD)
@@ -107,7 +107,7 @@ pentos loot add "admin:Passw0rd" --type cred --host 1 --source smb
 pentos loot list
 pentos loot match                    # alle Loot-Einträge gegen passende Dienste vorschlagen
 pentos loot match 1                  # nur Loot #1 (Spray / Pass-the-Hash / Key-Login)
-pentos evidence add ./shot.png --kind screenshot --finding 4
+pentos evidence add ./shot.png --kind screenshot --finding 4   # kopiert die Datei ins Projekt
 pentos note show <id>                # Notiz-Inhalt anzeigen
 
 # Aufgaben
@@ -132,7 +132,7 @@ pentos graph dot --out attack_paths/ap.dot       # dot -Tpng ap.dot -o ap.png
 ## KI & Integration
 
 ```bash
-# KI-Mentor & Advisor (lokal; ohne Modell -> Offline-Fallback)
+# KI-Mentor & Advisor (ohne Modell antworten nur explain-finding und enum, aus dem eingebauten Wissen)
 pentos ai status                     # Backend-Status
 pentos ai config --provider ollama --base-url http://127.0.0.1:11434 --model llama3.1
 pentos ai explain-finding 4

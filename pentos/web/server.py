@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Optional
 
 from .. import config
-from ..models import SEVERITY_ORDER, Severity
+from ..models import SEVERITY_ORDER, Severity, TaskStatus
 from ..repository import Repository
 from ..risk import compute_risk
 from ..workspace import list_projects
@@ -137,7 +137,7 @@ def create_app(project: Optional[str] = None, _bind_host: str = "127.0.0.1",
             sev = {s.value: 0 for s in Severity}
             for f in findings:
                 sev[f.severity.value] += 1
-            done = sum(1 for t in tasks if t.status.value == "done")
+            done = sum(1 for t in tasks if t.status == TaskStatus.DONE)
             journal = repo.journal()[-12:][::-1]
             risk = compute_risk(findings)
             return {
