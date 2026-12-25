@@ -177,7 +177,7 @@ def service_add(host_id: int, port: int,
         console.print(f"[red]Host #{host_id} existiert nicht.[/red]")
         repo.close(); raise typer.Exit(1)
     svc = repo.add_service(Service(host_id=host_id, port=port, protocol=protocol,
-                                   name=name, product=product, version=version))
+                                   name=name, product=product, version=version, confirmed=True))
     created = 0
     if tasks:
         for t in recommend.tasks_for(svc):

@@ -87,8 +87,20 @@ def parse_nmap_xml(path: Path) -> list[tuple[Host, list[Service]]]:
                     version=version,
                     extra=extra,
                     tunnel=tunnel,
+                    confirmed=svc_el is not None and svc_el.get("method") == "probed",
                 )
             )
+
+        # Host-Skripte stehen im XML nicht beim Port, sondern unter <hostscript>.
+        # Die smb-Skripte (smb2-security-mode, smb-vuln-*) sprechen Port 445 an,
+        # sonst 139, und gehören deshalb zu diesem Dienst.
+        smb = next((s for port in (445, 139) for s in services
+                    if s.port == port and s.protocol == "tcp"), None)
+        if smb:
+            lines = [f"[{el.get('id')}] {(el.get('output') or '').strip()}"
+                     for el in host_el.findall("hostscript/script")
+                     if el.get("id", "").startswith("smb") and (el.get("output") or "").strip()]
+            smb.extra = "\n".join(filter(None, [smb.extra, *lines])) or None
 
         result.append((host, services))
 
