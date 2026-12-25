@@ -12,11 +12,41 @@ public repository and are included in the first public state (v2.17.0); 2.25.0 s
 together with 2.25.1, 2.28.1 together with 2.29.0.
 
 ## [Unreleased]
+
+## [2.44.1] - 2026-12-25
 ### Fixed
+- **The project export could fill the disk.** With the target inside the project folder
+  (default: `exports/`), the archive packed its own growing file. A few images or an earlier
+  export in the project were enough for it never to end. Earlier exports are now left out too.
+- **A second nmap import adds to known services.** Until now the first state stayed: scanning
+  all ports quickly first and then with `-sC -sV` lost the versions, host names and script
+  findings. What the later scan doesn't know is kept.
+- **Missing SMB signing is detected.** nmap stores the result of `smb2-security-mode` under
+  `<hostscript>`, while the import only read the scripts listed with the ports.
+- **Square brackets from banners, titles and tool output** stay visible. Parts such as
+  `[critical] [http]` used to disappear, and a `[/search]` in a title made `finding list`
+  crash on every call.
+- **`evidence add` copies the file to `evidence/`** instead of only storing the path you
+  typed. Otherwise the image was missing from a report made in another folder and from the
+  export. A file that doesn't exist is rejected.
+- `ai explain-finding` and `ai enum` give the offline answer again when no AI backend is set.
+- Dashboard and MCP server count finished tasks (always 0 before). On a phone nothing sticks
+  out over the edge any more.
 - CI: since PR #6 the test run on Python 3.10/3.11 aborted about halfway through
   (INTERNALERROR in `test_permissions`: patched `os.name` vs. the pathlib flavour); the CI
   also installed a `tui` extra that no longer exists. Only the test suite was affected,
   not PentOS itself.
+
+### Added
+- `pentos --version`.
+
+### Changed
+- README restructured, with screenshots and installation through `pipx`. The CI also tests
+  Python 3.13 and 3.14 as well as Windows.
+
+### Removed
+- `requirements.txt`: was incomplete (`defusedxml` was missing). The dependencies are in
+  `pyproject.toml`.
 
 ## [2.44.0] - 2026-08-21
 ### Changed
@@ -685,7 +715,8 @@ findings covered with a regression test, 173/173 tests green.
 - nmap XML import, local AI mentor (Ollama) with offline fallback, RAG over your
   own project data.
 
-[Unreleased]: https://github.com/kaldox/pentos/compare/v2.44.0...HEAD
+[Unreleased]: https://github.com/kaldox/pentos/compare/v2.44.1...HEAD
+[2.44.1]: https://github.com/kaldox/pentos/compare/v2.44.0...v2.44.1
 [2.44.0]: https://github.com/kaldox/pentos/compare/v2.43.0...v2.44.0
 [2.43.0]: https://github.com/kaldox/pentos/compare/v2.42.0...v2.43.0
 [2.42.0]: https://github.com/kaldox/pentos/compare/v2.41.0...v2.42.0

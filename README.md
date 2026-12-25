@@ -1,355 +1,212 @@
 # PentOS
 
-**🇩🇪 Deutsch** · [🇬🇧 English](README.en.md)
+**Deutsch** · [English](README.en.md)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10%2B-blue) ![Version](https://img.shields.io/badge/version-2.44.0-informational)
+[![CI](https://github.com/kaldox/pentos/actions/workflows/ci.yml/badge.svg)](https://github.com/kaldox/pentos/actions/workflows/ci.yml)
 
-**Knowledge-Driven Offensive Security Workspace**
+PentOS hält bei einem Pentest alles an einem Ort zusammen: Hosts und Dienste aus den
+Scans, Findings, Beweise, Zugangsdaten, Aufgaben und Notizen. Daraus entsteht am Schluss
+der Report. Bedient wird es im Terminal, dazu gibt es ein Dashboard im Browser. Die Daten
+bleiben auf dem eigenen Rechner, in einer SQLite-Datei pro Projekt.
 
-PentOS ist **keine Scanner-Sammlung**, sondern ein vollständiges Pentest-*Workspace*-System:
-Erkenntnisse, Angriffspfade, Notizen, Beweise, Wissen und Dokumentation stehen im
-Mittelpunkt. Lokal-first, kein Cloud-Zwang, deutschsprachige Ausgabe. Die KI ist reiner
-Lern- und Analyseassistent. **Sie führt niemals selbst Angriffe oder Befehle aus.**
+> Nur für autorisierte Tests: eigene Labore, CTF (TryHackMe, Hack The Box),
+> Bug-Bounty-Programme und Aufträge mit schriftlicher Genehmigung.
 
-> Gedacht für autorisiertes Testing: CTF, TryHackMe, Bug-Bounty-Programme und freigegebene Engagements.
+![Dashboard eines Beispielprojekts: Risk-Score, Zähler, Verteilung der Findings, letzte Aktivität](docs/dashboard.png)
 
----
+## Was es kann
 
-## Was PentOS kann
+- **Scans einlesen:** nmap, Nessus, OpenVAS, Burp und SharpHound (BloodHound). Daraus
+  entstehen Hosts, Dienste, erste Findings und Aufgaben. Ein späterer Scan ergänzt den
+  früheren, `scan diff` zeigt die Unterschiede.
+- **Findings führen:** Severity, CVSS, EPSS, ATT&CK-Technik und Status samt Verlauf für den
+  Retest. Wiederkehrende Befunde kommen aus Vorlagen.
+- **Beweise und Loot:** Screenshots und andere Dateien werden ins Projekt kopiert. Zu
+  gefundenen Zugangsdaten nennt PentOS die Dienste, bei denen sie passen könnten.
+- **Reports:** Markdown, HTML und PDF mit eigener Farbe und Firma, dazu ein Lern-Report, der
+  jeden Schritt erklärt.
+- **Tools starten:** 28 Tools von nmap bis hydra, nur auf Befehl, mit Scope-Prüfung und
+  Timeout. Die Ausgabe landet ausgewertet im Projekt.
+- **Playbooks:** Checklisten für Web, Active Directory und Privilege Escalation, eigene als YAML.
+- **KI (optional):** erklärt Findings, deutet Scans, schlägt nächste Schritte vor. Läuft lokal
+  über Ollama oder LM Studio, auf Wunsch über OpenAI. Sie führt nichts aus.
+- **Projekt mitnehmen:** Export und Import als eine ZIP-Datei.
 
-Alles unten ist bereits umgesetzt (✅) - offene Punkte stehen weiter unten in der Roadmap.
-
-|  | Bereich | Kernfunktionen |
-|---|---|---|
-| 🗂️ | **Workspace & Doku** | Vollständige Projektstruktur, automatische Notizen (`notes/nmap.md` etc.), Pentest-Journal mit Zeitstempel, Aufgabensystem, Engagement-Zeitplan (Meilensteine/Zeitfenster/Blackout), Programm-Regeln fürs Bug-Bounty-Scope (`policy setup`, sperrt z.B. Brute-Force/Exploitation nach Programm-Policy), intelligente nächste Schritte (nur Vorschläge) |
-| 🔎 | **Recon & Import** | nmap-XML, Scanner-Reports (Nessus/OpenVAS/Burp), BloodHound (SharpHound, on-prem AD) · automatische Findings + strukturierte Parser (enum4linux-ng, nuclei, gobuster/ffuf/feroxbuster, nikto, testssl.sh, httpx/naabu/dnsx, gitleaks) · geführte Kette `sweep`, Scan-Diff · opt-in Runner-Layer (28 Tools, kein Shell-Eval, Scope-Guard, optionaler Proxychains-Pivot) |
-| 🎯 | **Findings & Angriffspfad** | Severity/CVSS/EPSS (Ausnutzungswahrscheinlichkeit, opt-in), MITRE-ATT&CK-Technique-Tags + Navigator-Export, Finding-Templates, Status-Historie/Retest-Tracking, visueller Angriffspfad-Graph inkl. BloodHound-AD-Pfaden (Mermaid/Graphviz/SVG), Loot-/Credential-Matching |
-| 📊 | **Reporting & Oberflächen** | Markdown/gebrandetes HTML/PDF mit Risk-Score & Chart · Web-Dashboard (Lagebild, Finding-/Host-Detailansicht, Command Palette `Strg+K`) · MCP-Server für Claude Code/Cursor (nur lesend) |
-| 🤖 | **KI-Mentor** | Advisor-Modus (optional mit `--act`: KI schlägt einen `pentos run`-Befehl vor, du wählst und bestätigst jeden Schritt einzeln), „Frag dein Projekt" (RAG, lokale Embeddings), freie Sprachwahl + Auto-Modellwahl, Offline-Fallback ohne Backend |
-| 🧰 | **Drumherum** | Projekt-Export/-Import als eine Datei, Standard-Wordlists (`wordlists setup`), Shell-Completion, Evidence-Management, Methodik-/Playbook-Bibliothek |
-
-**Roadmap (offen):**
-- AzureHound-Unterstützung für den BloodHound-Import (Schema-Recherche läuft, siehe ROADMAP.md)
-- KI-Lernkarten & Notizen-Zusammenfassungen (nur aus eigenen Daten, ohne Halluzination)
-- Reicheres Screenshot-Handling (z.B. direkte Aufnahme/Annotation)
-
-Die vollständige Roadmap mit Begründungen und bewussten Nicht-Zielen steht in [`ROADMAP.md`](ROADMAP.md).
-
----
+Was noch kommen soll und was bewusst nicht, steht in der [Roadmap](ROADMAP.md).
 
 ## Installation
 
-Vier Schritte, kopierbar. Funktioniert identisch auf Kali/Debian/Ubuntu, macOS
-und Windows.
+Ab Python 3.10, unter Linux, macOS und Windows. Am einfachsten mit
+[pipx](https://pipx.pypa.io), das die virtuelle Umgebung selbst anlegt (braucht Git):
 
-**1) Repo herunterladen** - `git clone` empfehlenswert (sonst siehe Hinweis unten):
+```bash
+pipx install "pentos[pdf,web,mcp] @ git+https://github.com/kaldox/pentos.git"
+pentos --help
+```
+
+`pipx` gibt es auf Kali, Debian und Ubuntu mit `sudo apt install pipx`, auf dem Mac mit
+`brew install pipx`, unter Windows mit `py -m pip install --user pipx`. Danach einmal
+`pipx ensurepath` ausführen (Windows: `py -m pipx ensurepath`) und ein neues Terminal öffnen.
+Eine neue Version holt `pipx upgrade pentos`.
+
+Wer am Code arbeiten will, nimmt das Repo und eine eigene Umgebung:
+
 ```bash
 git clone https://github.com/kaldox/pentos.git
 cd pentos
-```
-
-**2) Virtuelle Umgebung anlegen und aktivieren** - auf modernen Systemen
-(Kali, Debian 12+, Ubuntu 23.04+, …) verweigert `pip` die Installation sonst mit
-`error: externally-managed-environment`. Das ist **kein Kali-spezifisches Problem**,
-sondern seit PEP 668 der Normalfall - dieser Schritt ist deshalb kein „Extra",
-sondern Pflicht:
-```bash
 python3 -m venv .venv
-source .venv/bin/activate        # Linux/macOS
-```
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1       # Windows (PowerShell)
-```
-Der Zeilenanfang deines Terminals zeigt danach `(.venv)` - nur dann installiert
-`pip` auch wirklich in die isolierte Umgebung statt ins System.
-
-**3) Installieren:**
-```bash
-pip install -e ".[pdf,web,mcp]"   # empfohlen: mit allen Extras
-# schlank, nur die Kern-CLI ohne PDF/Web/MCP:
-#   pip install -e .
+source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
+pip install -e ".[pdf,web,mcp]"
 ```
 
-**4) Prüfen, ob es funktioniert:**
-```bash
-pentos --help
-```
-Erscheint eine Befehlsübersicht, ist die Installation fertig. `pentos` steht ab
-jetzt in dieser (aktivierten) virtuellen Umgebung zur Verfügung.
+Die Extras lassen sich weglassen: `pdf` braucht es für `report --pdf`, `web` für das
+Dashboard, `mcp` für den MCP-Server.
 
-> **Wichtig:** Das venv muss in **jeder neuen Terminal-Sitzung** erneut aktiviert
-> werden (Schritt 2, `source .venv/bin/activate` im Projektordner) - sonst meldet
-> die Shell `pentos: command not found`. Wer das lästig findet: `pip install -e .`
-> auch ohne aktives venv ausführen zu wollen ist genau der Fehler, der zu
-> `externally-managed-environment` führt - nicht erzwingen, sondern das venv
-> aktivieren.
+Beim ersten Start entsteht `~/.config/pentos/config.yaml`, die Projekte liegen unter
+`~/pentos/projects`. Alle Einstellungen erklärt [`config.example.yaml`](config.example.yaml),
+einen anderen Ort setzt die Umgebungsvariable `PENTOS_CONFIG`.
 
-Ohne Schritt 3 (`pip install -e .`) läuft PentOS trotzdem via `python -m pentos ...`,
-solange das venv aktiv ist und man sich im Projektordner befindet (dem, der
-`pyproject.toml` enthält).
-
-Beim ersten Start wird `~/.config/pentos/config.yaml` automatisch angelegt
-(siehe `config.example.yaml`). Eigener Pfad via `export PENTOS_CONFIG=/pfad/config.yaml`.
-
-### Typische Stolpersteine
-
-| Fehlermeldung | Ursache | Lösung |
-|---|---|---|
-| `error: externally-managed-environment` | Schritt 2 (venv) übersprungen, oder venv nicht aktiviert (kein `(.venv)` im Prompt) | `python3 -m venv .venv && source .venv/bin/activate`, dann Schritt 3 wiederholen. **Nicht** mit `--break-system-packages` erzwingen. |
-| `ModuleNotFoundError: No module named 'pentos'` bei `python -m pentos` | Falscher Ordner. Bei „Download ZIP" statt `git clone` heisst der entpackte Ordner `pentos-main`, und **darin** liegt zusätzlich ein Unterordner `pentos/` (der Python-Quellcode) - leicht zu verwechseln | `ls` ausführen: der richtige Ordner enthält `pyproject.toml` direkt. Falls man im inneren `pentos/`-Unterordner steht: `cd ..` |
-| `pentos: command not found` nach einem Neustart des Terminals | Venv ist in der neuen Sitzung nicht aktiv | `source .venv/bin/activate` im Projektordner erneut ausführen (Schritt 2) |
-| `pip install -r requirements.txt` findet die Datei nicht | Falscher Ordner (siehe oben) - ausserdem: `pip install -e ".[pdf,web,mcp]"` aus Schritt 3 ersetzt `requirements.txt` vollständig und ist der empfohlene Weg | In den richtigen Ordner wechseln, dann Schritt 3 wie oben |
-
----
+| Meldung | Lösung |
+|---|---|
+| `error: externally-managed-environment` | `pip` lief ausserhalb einer virtuellen Umgebung. `pipx` verwenden oder zuerst `.venv` aktivieren, nicht mit `--break-system-packages` erzwingen. |
+| `pentos: command not found` | Mit pipx: `pipx ensurepath`, dann ein neues Terminal öffnen. Mit eigener Umgebung: `source .venv/bin/activate` im Projektordner, in jedem neuen Terminal. |
+| `No module named 'pentos'` | Falscher Ordner. Richtig ist der mit der Datei `pyproject.toml`, nicht der Unterordner `pentos/`. |
 
 ## Quickstart
 
 ```bash
-# 1) Projekt anlegen (wird automatisch aktiv)
+# Projekt anlegen (wird gleich aktiv)
 pentos project new THM_Alfred
 
-# 2) Scan importieren  (nmap -sC -sV -oX scan.xml <ziel>)
-pentos scan import-nmap scan.xml          # oder import-scanner für Nessus/OpenVAS/Burp
-#   -> Hosts + Services + Auto-Aufgaben + Auto-Findings + Auto-Notiz
+# Scan einlesen, erstellt mit: nmap -sC -sV -oX scan.xml <ziel>
+pentos scan import-nmap scan.xml          # Nessus, OpenVAS, Burp: scan import-scanner
 
-# 3) Überblick & nächste Schritte
-pentos dashboard                          # kompakte Projekt-Übersicht
-pentos recommend 4                        # Vorschläge für einen Service (keine Ausführung)
+# Überblick und nächste Schritte
+pentos dashboard
+pentos recommend                          # Vorschläge über alle Dienste
+pentos recommend 1                        # nur für Dienst 1
 
-# 4) Arbeiten dokumentieren
-pentos finding status 4 confirmed
+# Dokumentieren
+pentos finding list
+pentos finding status 1 confirmed
+pentos evidence add ./shot.png --kind screenshot --finding 1   # wird ins Projekt kopiert
 pentos loot add "admin:Passw0rd" --type cred --host 1 --source smb
-pentos evidence add ./shot.png --kind screenshot --finding 4   # erscheint im Report
 
-# 5) Report erzeugen
-pentos report --html                      # gebrandetes HTML (auch --pdf, --explain)
+# Report
+pentos report --html                      # auch --pdf, --explain oder ohne Option (Markdown)
 ```
 
-Das ist der Kern-Ablauf. Alle Befehle nach Bereich gruppiert in der
-**[Befehls-Referenz (COMMANDS.md)](COMMANDS.md)**, oder live über `pentos --help`
-und `pentos <gruppe> --help` (z.B. `pentos finding --help`).
+Ohne fertigen Scan geht es auch direkt gegen ein Ziel:
 
-Alternative für den Einstieg ohne fertigen Scan - geführte Recon direkt gegen
-ein Ziel:
 ```bash
 pentos project new demo
-pentos scope add 10.10.10.0/24       # CIDR oder Hostname (z.B. box.thm)
-pentos sweep 10.10.10.5 --run        # geführte Recon/Enumeration
-pentos template seed                 # Finding-Vorlagen vorbefüllen
+pentos scope add 10.10.10.0/24            # erlaubte Ziele, CIDR oder Hostname
+pentos sweep 10.10.10.5                   # zeigt die Kette, --run startet sie
 ```
 
-Der **Advisor-Modus** (Standard an) macht die KI proaktiv: konkrete nächste Schritte
-mit Begründung und vorgeschlagenen Befehlen, die du prüfst und selbst startest. Die KI
-**führt nie selbst etwas aus**. Vor jedem Senden fragt PentOS nach; geht es an einen
-Cloud-Anbieter, warnt es ausdrücklich, dass Daten den Rechner verlassen (lokales Ollama
-bleibt dagegen privat). Umschalten: `pentos ai config --advisor / --no-advisor`.
+Alle Befehle stehen in der [Befehls-Referenz](COMMANDS.md) und in `pentos --help`.
 
----
+![HTML-Report mit Risk-Score und Findings](docs/report.png)
 
-## Runner-Layer (opt-in)
-
-PentOS kann Tools auch **selbst ausführen**, aber nur, wenn du sie explizit
-startest (`pentos run <tool> <ziel>`). Die Rohausgabe landet in `scans/`, wird
-geparst und automatisch in Findings/Tasks/Evidence/Notizen überführt und im
-Journal protokolliert. Einige Tools werten ihre Ausgabe direkt aus: `nmap` baut
-die volle Host/Service/Finding-Pipeline, `nuclei` erzeugt Findings, `hydra`/`nxc`
-schreiben gefundene Logins als Loot, `enum4linux-ng` legt eine strukturierte Notiz
-plus SMB-Findings an.
-
-> **Shell-Modus (`--shell`)**: Standardmäßig laufen Tools ohne Shell (festes `argv`,
-> kein Metazeichen-Eval, Injection-Schutz). Manche Tools brauchen aber eine echte
-> Shell (z.B. `smbclient -c '...'`); `--shell` aktiviert das bewusst. Der Scope-Guard
-> bleibt aktiv. **Nur mit vertrauenswürdiger Eingabe verwenden.**
-
-**Geführte Kette (`sweep`)** nimmt ein Ziel, startet die Basis-Recon und schlägt pro
-Dienst die nächsten Tools vor. Regelbasiert, **kein autonomer Agent**: sichere
-Recon/Enum-Tools können automatisch laufen (mit Rückfrage je Schritt),
-Brute-Force/Exploits werden **nie** automatisch ausgeführt, nur vorgeschlagen.
-
-**Playbooks** sind abhakbare Checklisten (Web, AD, Linux-/Windows-PrivEsc) für
-strukturiertes Vorgehen; der Fortschritt wird pro Projekt gespeichert. Eigene als
-YAML unter `~/.config/pentos/playbooks/`.
-
-**„Frag dein Projekt" (RAG)** beantwortet Fragen über die eigenen Projektdaten mit
-Quellenangabe, ausschließlich aus dem Projektkontext, ohne Halluzination (lokale
-Embeddings über das KI-Backend).
-
-**Scope-Guard:** Für echte Engagements legst du erlaubte Ziele fest, damit nichts
-außerhalb des Auftrags läuft; ohne Scope läuft der Runner uneingeschränkt (CTF-Modus).
-Ausführung erfolgt immer ohne Shell und mit Timeout je Tool. PentOS führt nichts von
-selbst aus und kettet keine Angriffe automatisch.
-
-Die konkreten Befehle (Tools, Profile, `sweep`, Playbooks, RAG, Scope) stehen in der
-**[Befehls-Referenz (COMMANDS.md)](COMMANDS.md)**.
-
----
-
-## KI konfigurieren
-
-Ohne Backend läuft alles im Offline-Fallback. Für echte Antworten ein Backend
-anbinden, am einfachsten per CLI:
+## Web-Dashboard
 
 ```bash
-pentos ai config --provider ollama --base-url http://127.0.0.1:11434 --model llama3.1
-pentos ai status          # prüft Erreichbarkeit + listet Modelle
+pentos serve                              # http://127.0.0.1:8787
+pentos serve --port 9000 --project demo
 ```
 
-Provider: `ollama` | `lmstudio` | `openai` | `none`. Reasoning-Modelle (z.B.
-`deepseek-r1`) werden unterstützt; ihre internen `<think>…</think>`-Blöcke filtert
-PentOS aus der Antwort.
+Zeigt Findings, Hosts, Angriffspfad, Loot und Notizen; den Status von Findings und neue
+Notizen kann man dort auch eintragen. Der Link im Terminal enthält einen Zugriffs-Token, der
+bei jedem Start neu ist. Ohne ihn beantwortet das Dashboard keine Anfrage, auch keine lesende.
+Es ist nur auf dem eigenen Rechner erreichbar; mit `--host` lässt es sich im Netz öffnen, dann
+warnt PentOS und fragt nach.
 
-Ein optionaler OpenAI-Key wird **nie** in der Config gespeichert, sondern nur über
-die in `api_key_env` genannte Umgebungsvariable gelesen (Default-KI ist lokales
-Ollama, läuft komplett ohne Cloud-Anbindung).
+![Angriffspfad im Dashboard: Hosts, Dienste und Findings mit ihren Verbindungen](docs/angriffspfad.png)
 
-**Ollama aus einer VM erreichen:** Ollama auf dem Hauptrechner im Netz lauschen
-lassen (`OLLAMA_HOST=0.0.0.0:11434 ollama serve`), Port 11434 in der Firewall
-freigeben und in der VM `--base-url http://<hauptrechner-ip>:11434` setzen.
-Bridged- oder Host-only-Netz funktioniert direkt; bei reinem NAT ggf.
-Port-Forwarding.
+## MCP-Server
 
----
+Damit lesen MCP-Clients wie Claude Code oder Cursor das Projekt („zeig die High-Findings“,
+„was steht in den Notizen zu SMB“). Alle Funktionen lesen nur.
 
-## Architektur
-
-```mermaid
-flowchart LR
-    subgraph face["Oberflächen"]
-        CLI["CLI"]
-        WEB["Web-Dashboard"]
-        MCP["MCP-Server\n(nur lesend)"]
-    end
-    subgraph input["Daten-Eingang"]
-        IMP["Importer\nnmap · Scanner · BloodHound"]
-        RUN["Runner-Layer\n(opt-in, 28 Tools)"]
-    end
-    RUN --> PARSE["Parser"]
-    PARSE --> REPO
-    IMP --> REPO
-    CLI --> REPO
-    WEB --> REPO
-    MCP -.-> REPO
-    REPO[("Repository\n+ Journal")] --> DB[("SQLite\npro Projekt")]
-    REPO --> AI["KI-Mentor\n(lokal/Cloud, optional)"]
-    REPO --> REP["Reports\nMarkdown · HTML · PDF"]
-```
-
-```
-pentos/
-├── models.py          # Pydantic-Modelle + Enums (Severity, Status, ...)
-├── config.py          # YAML-Config, Pfade, aktives Projekt
-├── workspace.py       # Workspace-Ordnerstruktur
-├── db.py              # SQLite-Schema (eine DB pro Projekt)
-├── repository.py      # CRUD + automatisches Journal-Logging
-├── recommend.py       # Regel-Engine: Service -> Empfehlungen + Auto-Tasks
-├── findings_rules.py  # Auto-Finding-Detektoren (inkl. NSE-Output)
-├── importers/nmap.py  # nmap-XML-Parser
-├── runners/           # Opt-in Tool-Ausführung
-│   ├── base.py        #   sichere Ausführung (kein Shell, Timeout) + ToolSpec
-│   ├── registry.py    #   deklarative Tool-Definitionen
-│   └── parsers.py     #   Ingest: Ausgabe -> Findings/Tasks/Evidence/Notizen
-├── graph.py           # Attack-Path -> Mermaid / Graphviz-DOT
-├── report.py          # Markdown-Report
-├── ai.py              # KI-Mentor (Ollama/LM Studio/OpenAI + Offline-Fallback)
-└── cli/                # Typer-CLI (Rich-Ausgabe, deutsch), nach Themen aufgeteilt
-    ├── app.py          #   Haupt-`app` + Befehle ohne eigene Untergruppe
-    ├── workspace.py    #   project/host/service/scope/timeline/policy
-    ├── findings.py     #   task/finding/template/note/loot/evidence/journal/graph
-    ├── recon_extra.py  #   scan-import/wordlists/playbook
-    └── ai_cmds.py      #   KI-Mentor-Befehlsbaum
-```
-
-Datenmodell: pro Projekt eine eigene SQLite-DB unter `<projekt>/database/pentos.db`.
-
----
-
-## Sicherheit / Scope
-
-PentOS orchestriert und dokumentiert. Es führt **keine** Scans oder Exploits selbst aus.
-Empfehlungen sind Vorschläge, die KI analysiert ausschliesslich. Einsatz nur in
-autorisierten Umgebungen (eigene Labs, CTF/THM, freigegebene Tests).
-
----
-
-## Tests
-
-```bash
-pip install pytest
-pytest -q
-```
-
----
-
-## ⚠️ Haftungsausschluss / Authorized Use Only
-
-PentOS ist ausschliesslich für **autorisierte** Sicherheitstests gedacht: eigene Labore,
-CTF-Plattformen wie TryHackMe/Hack The Box sowie Engagements mit **schriftlicher
-Genehmigung** des Zielinhabers. Der Einsatz gegen Systeme ohne ausdrückliche Erlaubnis ist
-in den meisten Rechtsordnungen strafbar.
-
-Die Autorinnen und Autoren übernehmen **keine Haftung** für Missbrauch oder Schäden. Die
-Nutzung erfolgt auf eigene Verantwortung. Das Tool **führt selbst keine Angriffe aus** und
-die integrierte KI **analysiert ausschliesslich**. Die Verantwortung für jede ausgeführte
-Aktion liegt bei der nutzenden Person.
-
----
-
-## Lizenz
-
-Veröffentlicht unter der [MIT-Lizenz](LICENSE). Beiträge willkommen -
-siehe [`CONTRIBUTING.md`](CONTRIBUTING.md). Sicherheitslücke in PentOS
-selbst gefunden? Bitte [privat melden](SECURITY.md), nicht als Issue.
-
----
-
-## Web-Dashboard (optional)
-
-Ein lokales Lagebild deines Workspace im Browser: Severity-Verteilung, Findings,
-Hosts/Dienste, Loot und Notizen auf einen Blick.
-
-Bereits installiert, falls du wie oben empfohlen mit `pip install -e ".[pdf,web,mcp]"`
-installiert hast - sonst nachrüsten:
-```bash
-pip install -e ".[web]"          # FastAPI + uvicorn
-pentos serve                     # startet http://127.0.0.1:8787
-pentos serve --port 9000 --project meinprojekt
-```
-
-Im Dashboard kannst du den **Status von Findings ändern** und **Notizen anlegen**;
-die Änderungen landen direkt im Projekt. Es bindet standardmässig nur an `127.0.0.1`
-(**keine offene Angriffsfläche**). Jeder Start erzeugt einen Zufalls-Token, der nur im
-Terminal ausgegeben wird - öffne genau den ausgegebenen Link (mit `?token=...`), sonst
-lehnt jede API-Anfrage (auch lesende, wegen Loot/Credentials) mit 401 ab. Bei
-`--host` != `127.0.0.1`/`localhost` warnt PentOS explizit und fragt nach, weil das
-Dashboard dann im Netz erreichbar wird (`--yes` überspringt die Rückfrage).
-
----
-
-## MCP-Server (optional)
-
-Macht den PentOS-Workspace für MCP-Clients wie **Claude Code** oder **Cursor**
-abfragbar - du sprichst dein Projekt in natürlicher Sprache an („zeig die
-High-Findings", „was steht in den Notizen zu SMB"). Alle MCP-Tools sind
-**ausschliesslich lesend/analysierend** - kein Tool führt Scans oder Angriffe
-aus. Das grosse Reasoning übernimmt der Client, die Kontrolle bleibt bei dir.
-
-Bereits installiert, falls du mit allen Extras installiert hast - sonst nachrüsten:
-```bash
-pip install -e ".[mcp]"
-```
-
-Client-Konfiguration (Beispiel, z.B. in der MCP-Settings-Datei des Clients):
 ```json
 { "mcpServers": { "pentos": { "command": "pentos", "args": ["mcp"] } } }
 ```
 
-Bereitgestellte Tools: `pentos_list_projects`, `pentos_summary`, `pentos_findings`,
-`pentos_hosts`, `pentos_loot`, `pentos_notes`, `pentos_knowledge`.
+Verfügbar sind `pentos_list_projects`, `pentos_summary`, `pentos_findings`, `pentos_hosts`,
+`pentos_loot`, `pentos_notes` und `pentos_knowledge`. Benutzt der Client ein Cloud-Modell,
+gehen die abgefragten Daten dorthin, auch Loot.
 
----
+## Tools starten
 
-## Changelog
+`pentos run <tool> <ziel>` startet ein Tool, legt die Rohausgabe unter `scans/` ab und
+übernimmt das Ergebnis: `nmap` als Hosts, Dienste und Findings, `nuclei`, `nikto` und
+`testssl.sh` als Findings, Logins aus `hydra` und `nxc` als Loot. `pentos tools` zeigt, was
+installiert ist.
 
-Alle Versionen und Änderungen sind in [`CHANGELOG.md`](CHANGELOG.md) dokumentiert.
-Aktuelle Version: **2.44.0**.
+- **Scope:** Sind mit `pentos scope add` Ziele festgelegt, lehnt PentOS alle anderen ab
+  (ausser mit `--force`). Ohne Scope gibt es keine Einschränkung, das ist für CTFs gedacht.
+- **Programm-Regeln:** `pentos policy setup` sperrt zum Beispiel Brute-Force, wenn das
+  Bug-Bounty-Programm es verbietet.
+- **Ohne Shell:** Tools laufen mit festen Argumenten und Timeout. Braucht eines eine echte
+  Shell, schaltet `--shell` sie frei. Das nur mit vertrauenswürdiger Eingabe verwenden.
+- **Kette (`sweep`):** startet die Basis-Recon und danach je Dienst passende Enumeration, mit
+  Rückfrage vor jedem Schritt. Brute-Force und Exploits schlägt sie nur vor.
+
+## KI einrichten
+
+```bash
+pentos ai config --provider ollama --base-url http://127.0.0.1:11434 --model llama3.1
+pentos ai status                          # erreichbar? welche Modelle?
+```
+
+Möglich sind `ollama`, `lmstudio`, `openai` und `none`. PentOS fragt nach, bevor es etwas an
+das Modell schickt, und sagt dazu, wenn die Daten den Rechner verlassen. Der OpenAI-Schlüssel
+steht nie in der Konfiguration, sondern in der Umgebungsvariable aus `api_key_env`.
+
+Ohne Modell geben `ai explain-finding` und `ai enum` eine kurze Antwort aus dem eingebauten
+Wissen. `ai analyze`, `ai next` und `ai ask` brauchen ein Modell.
+
+Läuft Ollama auf dem Hauptrechner und PentOS in einer VM: Ollama mit
+`OLLAMA_HOST=0.0.0.0:11434 ollama serve` starten, Port 11434 in der Firewall freigeben und in
+der VM `--base-url http://<ip-des-hauptrechners>:11434` setzen.
+
+## Aufbau
+
+```mermaid
+flowchart LR
+    CLI["CLI"] --> REPO
+    WEB["Web-Dashboard"] --> REPO
+    MCP["MCP-Server (nur lesend)"] -.-> REPO
+    IMP["Importer: nmap, Scanner, BloodHound"] --> REPO
+    RUN["Runner: Tools starten"] --> PARSE["Parser"] --> REPO
+    REPO[("Repository und Journal")] --> DB[("SQLite pro Projekt")]
+    REPO --> REP["Reports: Markdown, HTML, PDF"]
+    REPO --> AI["KI (optional)"]
+```
+
+| Ordner | Inhalt |
+|---|---|
+| `pentos/cli/` | alle Befehle, nach Themen aufgeteilt |
+| `pentos/importers/` | nmap, Nessus/OpenVAS/Burp, BloodHound |
+| `pentos/runners/` | Tool-Definitionen, Ausführung, Auswertung der Ausgabe |
+| `pentos/web/` | Dashboard (FastAPI und eine statische Seite) |
+| `pentos/repository.py` | alle Datenbankzugriffe, schreibt das Journal mit |
+
+## Sicherheit und Haftung
+
+PentOS startet nichts von sich aus, und die KI löst keine Befehle aus. Zugangsdaten stehen
+unverschlüsselt in der Projekt-Datenbank und im Export; unter Linux und macOS ist der
+Projektordner nur für den eigenen Benutzer lesbar.
+
+Der Einsatz gegen Systeme ohne ausdrückliche Erlaubnis ist in den meisten Ländern strafbar.
+Für Missbrauch und Schäden übernehmen die Autorinnen und Autoren keine Haftung, die
+Verantwortung für jede Aktion liegt bei der Person, die sie auslöst.
+
+Eine Lücke in PentOS selbst bitte [privat melden](SECURITY.md), nicht als Issue.
+
+## Mitmachen
+
+Beiträge sind willkommen, der Ablauf steht in [CONTRIBUTING.md](CONTRIBUTING.md). Die Tests
+laufen mit `pip install pytest` und `pytest -q`. Änderungen stehen im [Changelog](CHANGELOG.md).
+
+[MIT-Lizenz](LICENSE)
