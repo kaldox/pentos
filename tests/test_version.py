@@ -1,4 +1,6 @@
 """`pentos --version`: Die Fehlervorlage auf GitHub fragt nach der Version."""
+import re
+
 from typer.testing import CliRunner
 
 import pentos
@@ -12,5 +14,6 @@ def test_version_option():
 
 
 def test_help_still_lists_the_commands():
-    out = CliRunner().invoke(app, ["--help"]).output
+    # Auf GitHub Actions färbt Typer die Ausgabe immer ein, dann stehen Steuerzeichen in "--version".
+    out = re.sub(r"\x1b\[[0-9;]*m", "", CliRunner().invoke(app, ["--help"]).output)
     assert "Knowledge-Driven" in out and "project" in out and "--version" in out
