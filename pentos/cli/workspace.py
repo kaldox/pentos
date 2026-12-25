@@ -92,8 +92,7 @@ def project_export(
     """Packt den kompletten Projekt-Workspace (Datenbank + alle Ordner) als eine ZIP-Datei.
 
     Zum Sichern, Umziehen auf einen anderen Rechner oder Teilen eines Projekts.
-    Evidence-Dateien ausserhalb des Projektordners werden nicht mit verpackt –
-    für volle Portabilität Evidence im Workspace ablegen (z.B. unter evidence/).
+    Frühere Exporte (exports/) kommen nicht mit hinein.
     """
     target_name = name or config.get_active_project()
     if not target_name:
