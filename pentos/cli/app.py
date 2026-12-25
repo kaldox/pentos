@@ -196,8 +196,8 @@ def report_build(out: Optional[Path] = typer.Option(None, "--out",
             target = out or (reports_dir / "learning-report.md")
             label = "Lern-Report"
         else:
-            md = report_mod.build_markdown(repo, name)
             target = out or (reports_dir / "report.md")
+            md = report_mod.build_markdown(repo, name, target.parent)
             label = "Report"
         target.write_text(md, encoding="utf-8")
         repo.log(f"{label} erstellt", str(target))
@@ -302,8 +302,8 @@ def serve_cmd(
 
     Standardmässig nur über 127.0.0.1 erreichbar. Jeder Start erzeugt einen
     Zufalls-Token (nur hier im Terminal sichtbar) - alle API-Endpunkte, auch
-    lesende (inkl. Loot/Credentials), verlangen ihn. Benötigt die Web-Extras:
-    pip install -e ".[web]"
+    lesende (inkl. Loot/Credentials), verlangen ihn. Benötigt die Web-Extras,
+    siehe README, Abschnitt Installation.
     """
     try:
         from ..web import server as web_server
@@ -351,7 +351,7 @@ def mcp_cmd():
 
     Wird normalerweise nicht von Hand gestartet, sondern vom MCP-Client als
     Subprozess. Alle MCP-Tools sind lesend/analysierend – nichts wird ausgeführt.
-    Benötigt die MCP-Extras: pip install -e ".[mcp]"
+    Benötigt die MCP-Extras, siehe README, Abschnitt Installation.
 
     Client-Konfiguration (z.B. Claude Code / Cursor), Beispiel:
       {"mcpServers": {"pentos": {"command": "pentos", "args": ["mcp"]}}}

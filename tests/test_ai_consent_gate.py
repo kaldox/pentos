@@ -37,20 +37,33 @@ def _project_with_finding_and_service():
     return app_mod.app, f.id, svc.id
 
 
-def test_explain_finding_requires_backend_via_confirm_gate():
-    # exit_code 0 ist hier korrekt (bare typer.Exit(), wie bei den anderen
-    # _confirm_ai_send-gegateten Befehlen z.B. ai analyze) -- entscheidend ist,
-    # dass _confirm_ai_send ueberhaupt greift statt das Backend ungefragt zu rufen.
-    app, fid, _sid = _project_with_finding_and_service()
-    r = CliRunner().invoke(app, ["ai", "explain-finding", str(fid)])
-    assert r.exit_code == 0
-    assert "Kein KI-Backend konfiguriert" in r.output
-    assert "Abgebrochen" in r.output
+def _use_provider(provider):
+    from pentos import config
+    cfg = config.load_config()
+    cfg["ai"]["provider"] = provider
+    config.save_config(cfg)
 
 
-def test_ai_enum_requires_backend_via_confirm_gate():
-    app, _fid, sid = _project_with_finding_and_service()
-    r = CliRunner().invoke(app, ["ai", "enum", str(sid)])
-    assert r.exit_code == 0
-    assert "Kein KI-Backend konfiguriert" in r.output
-    assert "Abgebrochen" in r.output
+def test_explain_finding_and_enum_ask_before_sending(monkeypatch):
+    app, fid, sid = _project_with_finding_and_service()
+    _use_provider("openai")
+    from pentos import ai
+
+    def must_not_send(*_a, **_k):
+        raise AssertionError("ohne Zustimmung gesendet")
+    monkeypatch.setattr(ai.requests, "post", must_not_send)
+    for args in (["ai", "explain-finding", str(fid)], ["ai", "enum", str(sid)]):
+        r = CliRunner().invoke(app, args, input="n\n")
+        assert r.exit_code == 0, r.output
+        assert "externen Anbieter" in r.output
+        assert "Abgebrochen" in r.output
+
+
+def test_explain_finding_and_enum_answer_offline_without_backend():
+    # Provider "none": Es geht nichts hinaus, also gibt es auch nichts zu fragen.
+    app, fid, sid = _project_with_finding_and_service()
+    for args in (["ai", "explain-finding", str(fid)], ["ai", "enum", str(sid)]):
+        r = CliRunner().invoke(app, args)
+        assert r.exit_code == 0, r.output
+        assert "[Offline-Modus]" in r.output
+        assert "Abgebrochen" not in r.output
