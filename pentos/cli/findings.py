@@ -13,6 +13,7 @@ from typing import Optional
 import typer
 from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 from .. import attack_navigator as attack_navigator_mod
 from .. import config
@@ -23,6 +24,7 @@ from ..models import (
     Evidence, Finding, FindingCategory, FindingStatus, FindingTemplate,
     Loot, LootType, Note, Severity, Task, TaskStatus,
 )
+from ..workspace import store_evidence
 from ._shared import console, SYM_ARROW, SYM_OK, _repo
 
 SEVERITY_MAP = {
@@ -208,7 +210,7 @@ def finding_history(finding_id: int):
         note = f"  [dim]{h.note}[/dim]" if h.note else ""
         lines.append(f"[dim]{h.ts}[/dim]  {arrow}{note}")
     body = "\n".join(lines) if lines else "[dim]Keine Historie erfasst.[/dim]"
-    console.print(Panel.fit(body, title=f"Status-Historie · Finding #{finding_id}: {f.title}"))
+    console.print(Panel.fit(body, title=Text(f"Status-Historie · Finding #{finding_id}: {f.title}")))
 
 
 def _confirm_epss_send(cve_count: int, yes: bool) -> bool:
@@ -458,8 +460,8 @@ def note_show(note_id: int):
         console.print("[red]Nicht gefunden.[/red]"); raise typer.Exit(1)
     console.print(Panel(
         n.body or "[dim]_leer_[/dim]",
-        title=f"#{n.id} · {n.title}",
-        subtitle=f"{n.category or '-'} · {n.created_at}"))
+        title=Text(f"#{n.id} · {n.title}"),
+        subtitle=Text(f"{n.category or '-'} · {n.created_at}")))
 
 
 @note_app.command("rm")
@@ -543,7 +545,7 @@ def loot_match(loot_id: Optional[int] = typer.Argument(
             lines.append(f"[bold]{m.method}[/bold] {SYM_ARROW} {where}{tool}\n    {m.hint}")
         console.print(Panel.fit(
             "\n".join(lines),
-            title=f"Loot #{l.id} [{l.type.value}] {l.label}"))
+            title=Text(f"Loot #{l.id} [{l.type.value}] {l.label}")))
 
     if not any_shown:
         console.print("[dim]Keine passenden Dienste für diese(n) Loot-Eintrag/Einträge gefunden.[/dim]")
@@ -569,9 +571,14 @@ def evidence_add(path: str,
                  description: Optional[str] = typer.Option(None, "--desc"),
                  finding_id: Optional[int] = typer.Option(None, "--finding"),
                  host_id: Optional[int] = typer.Option(None, "--host")):
-    repo, _ = _repo()
-    e = repo.add_evidence(Evidence(path=path, kind=kind, description=description,
-                                   finding_id=finding_id, host_id=host_id))
+    """Hält eine Datei als Beweis fest. Sie wird ins Projekt kopiert (evidence/)."""
+    repo, name = _repo()
+    source = Path(path).expanduser()
+    if not source.is_file():
+        repo.close()
+        console.print(f"[red]Datei nicht gefunden:[/red] {path}"); raise typer.Exit(1)
+    e = repo.add_evidence(Evidence(path=store_evidence(config.project_path(name), source), kind=kind,
+                                   description=description, finding_id=finding_id, host_id=host_id))
     repo.close()
     console.print(f"[green]Evidence #{e.id}:[/green] {e.kind} {SYM_ARROW} {e.path}")
 

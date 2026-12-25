@@ -95,3 +95,88 @@ def test_evidence_without_finding_not_embedded():
                                description="loser Beleg", finding_id=None))
     md = report.build_markdown(repo, name)
     assert "loser Beleg" not in md
+
+
+# ── `pentos evidence add` legt die Datei im Projekt ab ────────────────────────
+def _cli_project(tmp_path, monkeypatch):
+    """Leeres Projekt "box" mit einem Finding. Gibt (App, Projektordner, config) zurück."""
+    monkeypatch.setenv("PENTOS_CONFIG", str(tmp_path / "config.yaml"))
+    (tmp_path / "config.yaml").write_text(
+        f"projects_dir: {(tmp_path / 'projects').as_posix()}\nlanguage: de\n"
+        'ai: {provider: none, base_url: "", model: "", embed_model: x, api_key_env: X, timeout: 5}\n',
+        encoding="utf-8")
+    import importlib
+    from pentos import config
+    importlib.reload(config)
+    from typer.testing import CliRunner
+    from pentos.cli import app as app_mod
+    importlib.reload(app_mod)
+
+    def run(*args):
+        return CliRunner().invoke(app_mod.app, list(args))
+    assert run("project", "new", "box").exit_code == 0
+    assert run("finding", "add", "Upload ausnutzbar").exit_code == 0
+    return run, config.project_path("box"), config
+
+
+def test_evidence_survives_other_folder_and_missing_original(tmp_path, monkeypatch):
+    run, root, config = _cli_project(tmp_path, monkeypatch)
+    downloads, elsewhere = tmp_path / "downloads", tmp_path / "anderswo"
+    downloads.mkdir(), elsewhere.mkdir()
+    _png(downloads / "mein beweis.png")
+    monkeypatch.chdir(downloads)
+    r = run("evidence", "add", "./mein beweis.png", "--kind", "screenshot", "--finding", "1")
+    assert r.exit_code == 0, r.output
+    assert (root / "evidence" / "mein beweis.png").is_file()
+
+    (downloads / "mein beweis.png").unlink()        # Original weg, Report aus einem anderen Ordner
+    monkeypatch.chdir(elsewhere)
+    assert run("report", "--html").exit_code == 0
+    assert "data:image/png;base64," in (root / "reports" / "report.html").read_text(encoding="utf-8")
+    assert run("report").exit_code == 0
+    md = (root / "reports" / "report.md").read_text(encoding="utf-8")
+    link = md.split("![mein beweis.png](")[1].split(")")[0]
+    from urllib.parse import unquote
+    assert " " not in link and (root / "reports" / unquote(link)).is_file()
+
+
+def test_evidence_travels_with_export(tmp_path, monkeypatch):
+    run, root, config = _cli_project(tmp_path, monkeypatch)
+    _png(tmp_path / "shot.png")
+    run("evidence", "add", str(tmp_path / "shot.png"), "--kind", "screenshot", "--finding", "1")
+    archive = tmp_path / "box.zip"
+    assert run("project", "export", "--out", str(archive)).exit_code == 0
+    import shutil
+    shutil.rmtree(root)                             # wie auf einem anderen Rechner:
+    (tmp_path / "shot.png").unlink()                # dort gibt es auch das Original nicht
+    assert run("project", "import", str(archive), "--name", "kopie").exit_code == 0
+    from pentos import export
+    from pentos.repository import Repository
+    repo = Repository(config.db_path("kopie"))
+    assert "data:image/png;base64," in export.build_html(repo, "kopie", cfg=config.load_config())
+    repo.close()
+
+
+def test_evidence_same_name_keeps_both_files(tmp_path, monkeypatch):
+    run, root, _config = _cli_project(tmp_path, monkeypatch)
+    for folder, color in (("a", (1, 2, 3)), ("b", (4, 5, 6)), ("c", (4, 5, 6))):
+        (tmp_path / folder).mkdir()
+        _png(tmp_path / folder / "shot.png", rgb=color)
+        assert run("evidence", "add", str(tmp_path / folder / "shot.png")).exit_code == 0
+    # b hat einen anderen Inhalt als a, c denselben wie b
+    assert sorted(p.name for p in (root / "evidence").iterdir()) == ["shot-2.png", "shot.png"]
+
+
+def test_evidence_add_inside_project_does_not_copy(tmp_path, monkeypatch):
+    run, root, _config = _cli_project(tmp_path, monkeypatch)
+    _png(root / "screenshots" / "drin.png")
+    r = run("evidence", "add", str(root / "screenshots" / "drin.png"))
+    assert "screenshots/drin.png" in r.output
+    assert not list((root / "evidence").iterdir())
+
+
+def test_evidence_add_missing_file_fails(tmp_path, monkeypatch):
+    run, _root, _config = _cli_project(tmp_path, monkeypatch)
+    r = run("evidence", "add", str(tmp_path / "tippfehler.png"))
+    assert r.exit_code == 1 and "Datei nicht gefunden" in r.output
+    assert "tippfehler" not in run("evidence", "list").output
